@@ -1,0 +1,12 @@
+{
+  "name": "pdf417barcode",
+  "version": "1.0.0",
+  "description": "PDF417 barcodes in plain JavaScript: text, numbers, and bytes to SVG or canvas, with the ISO/IEC 15438 codeword table packed into 3,600 bytes. No dependencies.",
+  "main": "src/pdf417barcode.js",
+  "files": ["src/pdf417barcode.js", "images/pdf417barcode.svg", "README.md", "LICENSE"],
+  "scripts": { "test": "node --test test/pdf417barcode.test.js" },
+  "keywords": ["pdf417", "barcode", "2d barcode", "iso 15438", "svg", "canvas", "boarding pass"],
+  "author": "Mohsen Alyafei",
+  "license": "MIT",
+  "engines": { "node": ">=18" }
+}

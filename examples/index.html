@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pdf417barcode: Try It</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; color: #1d1b20; }
+  textarea { width: 100%; height: 90px; font: inherit; padding: 8px; box-sizing: border-box; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0; align-items: center; }
+  label { font-size: 13px; }
+  select, input { font: inherit; }
+  #out { margin-top: 16px; padding: 16px; background: #f4f4f6; border-radius: 10px; overflow: auto; }
+  #info { color: #5f5b66; font-size: 13px; }
+  .err { color: #b00020; }
+</style>
+</head>
+<body>
+<h1>pdf417barcode</h1>
+<p>Type some text to see it as a PDF417 barcode. Everything runs in this page; nothing is sent anywhere.</p>
+<textarea id="text">Hello from pdf417barcode. مرحبا 😀</textarea>
+<div class="row">
+  <label>Error correction <select id="level"><option value="auto">Automatic</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+  <label>Columns <select id="cols"><option value="">Automatic</option></select></label>
+  <label>Module width <input id="mw" type="number" min="1" max="8" value="3" style="width:60px"></label>
+  <button id="save">Save as SVG</button>
+</div>
+<div id="out"></div>
+<p id="info"></p>
+<script src="../src/pdf417barcode.js"></script>
+<script>
+  const $ = function (id) { return document.getElementById(id); };
+  for (let c = 1; c <= 30; c++) $('cols').add(new Option(String(c), String(c)));
+  let svg = '';
+  function draw() {
+    try {
+      const o = { errorLevel: $('level').value === 'auto' ? 'auto' : +$('level').value, columns: +$('cols').value || undefined };
+      const s = PDF417Barcode.encode($('text').value, o);
+      svg = PDF417Barcode.toSVG(s, { moduleWidth: +$('mw').value || 3 });
+      $('out').innerHTML = svg;
+      $('info').textContent = s.rows + ' rows, ' + s.columns + ' columns, error correction level ' + s.errorLevel + ', ' + s.codewords.length + ' codewords. Reads back as: ' + PDF417Barcode.decodeMatrix(s.matrix).text;
+      $('info').className = '';
+    } catch (e) { $('out').innerHTML = ''; $('info').textContent = e.message; $('info').className = 'err'; svg = ''; }
+  }
+  ['text', 'level', 'cols', 'mw'].forEach(function (id) { $(id).addEventListener('input', draw); });
+  $('save').addEventListener('click', function () {
+    if (!svg) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    a.download = 'barcode.svg'; a.click();
+  });
+  draw();
+</script>
+</body>
+</html>
