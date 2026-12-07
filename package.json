@@ -2,6 +2,14 @@
   "name": "pdf417barcode",
   "version": "0.0.1",
   "description": "PDF417 barcodes in plain JavaScript: text, numbers, and bytes to SVG or canvas, with the ISO/IEC 15438 codeword table packed into 3,600 bytes. No dependencies.",
+  "homepage": "https://github.com/MohsenAlyafei/pdf417barcode#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MohsenAlyafei/pdf417barcode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MohsenAlyafei/pdf417barcode/issues"
+  },
   "main": "src/pdf417barcode.js",
   "module": "src/pdf417barcode.mjs",
   "exports": {
