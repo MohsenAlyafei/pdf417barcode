@@ -1,3 +1,8 @@
+/*
+ * Author: Mohsen Alyafei
+ * Date: 12 May 2024
+ * Licence: MIT
+ */
 // Tests for pdf417barcode. Run: npm test (or node --test test/pdf417barcode.test.js)
 'use strict';
 const test = require('node:test');
@@ -34,7 +39,7 @@ test('the codeword table: every pattern, both ways', () => {
 
 test('text, numbers, and bytes come back as they went in', () => {
   const samples = [
-    'A', 'a', '0', ' ', 'Hello, World!', 'PDF417', 'pdf417barcode 1.0.0',
+    'A', 'a', '0', ' ', 'Hello, World!', 'PDF417', 'pdf417barcode 0.0.1',
     'ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789',
     '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~', 'Tab\there, CR\rLF\nend',
     '12345678901234', '0000000000000000000000000000000000000000000000000000001',

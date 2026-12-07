@@ -1,16 +1,41 @@
-# pdf417barcode
+<!--
+  Author: Mohsen Alyafei
+  Date: 12 May 2024
+  Licence: MIT
+-->
+
+<h1 align="center">pdf417barcode</h1>
+
+<p align="center"><b>A fast, compact PDF417 barcode generator and reader in plain JavaScript.</b><br>
+One file, no dependencies, and the whole codeword table in 3,600 bytes.</p>
 
 <p align="center"><img src="images/pdf417barcode.svg" alt="A PDF417 barcode made by pdf417barcode. It reads: pdf417barcode: PDF417 barcodes in plain JavaScript"></p>
 
-<p align="center"><img src="images/pdf417barcode.svg" alt="A PDF417 barcode that reads &quot;pdf417barcode&quot;, beside the name and the line &quot;PDF417 barcodes in plain JavaScript&quot;" width="640"></p>
+**Combinatorial Number System Compression**
 
-PDF417 barcodes in plain JavaScript. Give it text, numbers, or bytes, and get an SVG, a canvas drawing, or a matrix of modules to draw any way you like.
+pdf417barcode is an implementation of the [ISO/IEC 15438](https://www.iso.org/standard/65502.html) ([PDF417](https://en.wikipedia.org/wiki/PDF417)) barcode specification, written from scratch, with no dependencies and a small footprint.  
+The idea was that instead of embedding a raw lookup table of 2,787 (3 × 929) 17-module patterns (about 22 KB in memory, and about 45 KB in the source), the code uses dynamic programming (`ways()`) to count the valid 8-width compositions that add up to 17 modules in each cluster (`1484`, `1002`, and `1002` candidates).  
+Each codeword is then stored only as its lexicographical rank (`placeOf()`) in 10 or 11 bits, which shrinks the whole lookup table to 3,600 bytes, kept as a Base64 string of 4,800 characters (`PACKED`).
 
-- **One file, no dependencies.** Runs in browsers, Node.js, Deno, and Web Workers.
-- **Small.** The whole codeword table of the standard (2,787 bar patterns) is packed into 3,600 bytes; the library is about 32 KB, with its description, and unminified.
-- **Fast.** Making a symbol takes about 0.05 ms; reading a pattern takes a fraction of a microsecond.
-- **Any text.** Letters, digits, punctuation, Arabic, Chinese, emoji: text that is not ASCII is sent as UTF-8 and marked so (ECI 26), so readers show it correctly.
-- **Checked.** Every symbol made in the tests is read back by the library's own reader and its error correction checked.
+**Complete Compaction and Unicode Support**
+
+The code implements all three PDF417 compaction modes: `text` (all four sub-modes, with shifts and latches chosen by looking ahead), `numeric` (long division from base 1,000,000 to base 900), and `byte` (6 bytes to 5 codewords by base conversion).  
+It also implements automatic mode segmentation (`auto`), and UTF-8 encoding and decoding through ECI `000026`, with lone surrogates replaced by U+FFFD.
+
+## What You Get
+
+You give it text, numbers, or bytes, and you get back an SVG, a canvas drawing, or a matrix of modules that you can draw any way you like.
+
+- One file of plain JavaScript.  
+  It runs in browsers, Node.js, Deno, and Web Workers.  
+  It also comes as an ES module (`src/pdf417barcode.mjs`).
+- About 0.05 ms to make a typical symbol.  
+  The table is unpacked once, in about 11 ms, the first time you make a barcode.
+- Reading a pattern back is one calculation and one lookup, with no searching.  
+  A million reads take about 0.12 seconds.
+- The SVG draws all the bars as a single path, so a typical symbol is about 5 KB and prints sharply at any size.
+- `PDF417Barcode.table` gives you the packed table and its lookups, if you are writing your own PDF417 encoder or reader.
+- MIT licence.
 
 ```js
 const PDF417Barcode = require('pdf417barcode');
@@ -19,60 +44,61 @@ const svg = PDF417Barcode.toSVG('Hello, World!');
 
 ## Contents
 
-1. [Why pdf417barcode](#why-pdf417barcode)
-2. [What PDF417 Is](#what-pdf417-is)
-3. [Installing](#installing)
-4. [Quick Start](#quick-start)
-5. [Reference](#reference)
-6. [Options](#options)
-7. [Examples](#examples)
-8. [How the Codeword Table Is Packed](#how-the-codeword-table-is-packed)
+1. [What PDF417 Is](#what-pdf417-is)
+2. [Installing](#installing)
+3. [Quick Start](#quick-start)
+4. [Reference](#reference)
+5. [Options](#options)
+6. [Examples](#examples)
+7. [How the Codeword Table Is Packed](#how-the-codeword-table-is-packed)
+8. [How Much a Symbol Holds](#how-much-a-symbol-holds)
 9. [Limits](#limits)
 10. [Testing](#testing)
-11. [Licence](#licence)
-
-## Why pdf417barcode
-
-Every PDF417 program needs the standard's codeword table: 2,787 bar patterns, 929 for each of three clusters, in an order no formula gives. The usual way is to copy the table into the code as long lists of numbers, and to search those lists when reading. pdf417barcode takes a different approach, and it brings several advantages.
-
-### A table about six times smaller
-
-Instead of storing 2,787 patterns, pdf417barcode stores where each pattern sits in a list it can rebuild by itself from the standard's own rule (see [How the Codeword Table Is Packed](#how-the-codeword-table-is-packed)). A pattern then needs only 10 or 11 bits instead of a whole number.
-
-| | Lists of numbers (the usual way) | pdf417barcode |
-|---|---|---|
-| The table in the source | about 45 KB | 4.8 KB |
-| The table in memory | about 22 KB | 3.6 KB, unpacked once |
-| The whole library | — | 32 KB with its description; 13 KB gzipped |
-
-This matters most on the web: the table travels with every page that makes a barcode, so a smaller table means a faster page.
-
-### Reading a pattern in one step
-
-With a list of numbers, finding which codeword a pattern stands for means searching the list (a binary search through 2,787 numbers). pdf417barcode works out a pattern's place directly from its widths by counting, then looks the codeword up: one calculation and one lookup, with no searching. A million reads take about 0.12 seconds.
-
-### A table that checks itself
-
-A table copied as numbers can hide a mistyped entry that nobody notices until a barcode fails to scan. In pdf417barcode, every pattern is rebuilt from the standard's rule, so a wrong entry cannot produce a pattern that breaks the rule. The tests also check all 2,787 patterns both ways and confirm the table packs back to exactly the same text. Anyone can check the table against another copy of the standard's in one line: `PDF417Barcode.table.pack(otherTable) === PDF417Barcode.table.PACKED`.
-
-### More advantages
-
-1. **One file, no dependencies.** Nothing to install or keep up to date; copy `src/pdf417barcode.js` and use it, in browsers, Node.js, Deno, or Web Workers.
-2. **Fast.** About 0.05 ms to make a typical symbol; the table is unpacked once, in about 11 ms, the first time a barcode is made.
-3. **Compact output.** The SVG draws all the bars as a single path with sharp edges, so files are small and print crisply at any size; a typical symbol is about 5 KB of SVG.
-4. **Any language.** Text that is not ASCII (Arabic, Chinese, emoji) is sent as UTF-8 and marked with ECI 26, so readers show it as typed, not as garbled letters.
-5. **The most compact encoding, chosen by itself.** The input is split into runs of text, digits, and bytes, each encoded in the standard's most compact way for it.
-6. **Thoroughly tested.** Thousands of symbols, damaged ones included, were drawn as pictures and scanned, and read back exactly (see [Testing](#testing)).
-7. **The table on its own.** `PDF417Barcode.table` gives the packed table and its lookups to anyone writing their own PDF417 encoder or reader.
-8. **MIT licence, own code.** Free to use in any project, commercial ones included.
+11. [References](#references)
+12. [Licence](#licence)
 
 ## What PDF417 Is
 
-PDF417 is the stacked two-dimensional barcode of ISO/IEC 15438. It is used on boarding passes, driving licences and identity cards, shipping labels, and many printed forms. A symbol is built from rows; each row holds a start pattern, a left row indicator, 1 to 30 data codewords, a right row indicator, and a stop pattern. Each codeword (a number from 0 to 928) is drawn as 4 bars and 4 spaces, 17 modules wide. A symbol has 3 to 90 rows, and carries Reed–Solomon error correction at one of nine levels (0 to 8), so it can still be read when part of it is damaged.
+PDF417 is a two-dimensional barcode, defined in ISO/IEC 15438.  
+It was invented by Dr Ynjiun P. Wang at Symbol Technologies in 1991.  
+The name tells you how it is built: "PDF" stands for Portable Data File, and "417" means that every codeword is drawn as 4 bars and 4 spaces, 17 modules wide.
+
+### How It Is Built
+
+A PDF417 symbol is a stack of 3 to 90 rows, and each row is like a short linear barcode of its own.  
+Every row has a start pattern, a left row indicator, 1 to 30 data codewords, a right row indicator, and a stop pattern.  
+A codeword is a number from 0 to 928, so the data is written in base 929.  
+The rows take their patterns from three clusters in turn (0, 3, and 6), so a scanner can tell from any single codeword which row it belongs to.  
+Each symbol also carries 2 to 512 Reed-Solomon error correction codewords, at one of nine levels, so it can still be read when part of it is torn, dirty, or badly printed.
+
+### Where It Is Used
+
+You have probably carried one without noticing:
+
+- On the back of driving licences and identity cards.  
+  In the United States, it is the format chosen for REAL ID licences and state identity cards.
+- On airline boarding passes.
+- On visas and border crossing cards.
+- On postage, shipping labels, and parcels.
+- In inventory and asset tracking, and on printed forms that need to carry their own data.
+
+### How It Differs from Other Barcodes
+
+- **It holds much more than a linear barcode.** A normal barcode, such as the one on a product, holds a few dozen characters at most.  
+  One PDF417 symbol holds up to 1,850 text characters, 2,710 digits, or 1,108 bytes.
+- **It can be read by a laser scanner.** QR Code and Data Matrix need a camera.  
+  PDF417 is a stack of linear rows, so a laser scanner can read it by sweeping across it row by row.
+- **You choose its shape.** You pick the number of rows and columns, so the same data can be a long, flat strip along the edge of a card or a square block on a page.
+- **You choose how strong it is.** The error correction goes from 2 codewords up to 512.  
+  A high level costs space, but lets a scratched or faded symbol still be read.
+- **It is not the smallest.** For the same data, QR Code and Data Matrix usually take less room, and they are easier to read with a phone camera from any angle.  
+  PDF417 is the better choice when the symbol has to be long and thin, read by a laser scanner, or fit a standard that asks for it, such as identity cards and boarding passes.
 
 ## Installing
 
-Copy `src/pdf417barcode.js` into your project; it is the whole library. Once the package is published to npm, it can also be installed with:
+Copy `src/pdf417barcode.js` into your project.  
+That file is the whole library.  
+When the package is on npm, you can also install it with:
 
 ```sh
 npm install pdf417barcode
@@ -100,11 +126,29 @@ const PDF417Barcode = require('./pdf417barcode.js');   // copied into your proje
 importScripts('pdf417barcode.js');   // sets self.PDF417Barcode
 ```
 
-### A bundler (webpack, Rollup, esbuild, or Vite)
+### An ES module in a web page
+
+Copy `src/pdf417barcode.mjs` instead, and import it:
+
+```html
+<script type="module">
+  import PDF417Barcode from './pdf417barcode.mjs';
+  // or just what you need: import { toSVG, encode } from './pdf417barcode.mjs';
+  document.body.insertAdjacentHTML('beforeend', PDF417Barcode.toSVG('Hello'));
+</script>
+```
+
+### Node.js with import, or a bundler (webpack, Rollup, esbuild, or Vite)
 
 ```js
 import PDF417Barcode from 'pdf417barcode';
+import { toSVG, encode, decodeMatrix } from 'pdf417barcode';
 ```
+
+The package points `import` at the ES module and `require` at the classic file, so both work.
+
+`src/pdf417barcode.js` and `src/pdf417barcode.mjs` hold the same code; only the few lines that wrap it differ.  
+If you change one, make the same change in the other; the tests fail if the two do not match.
 
 ## Quick Start
 
@@ -130,7 +174,8 @@ console.log(PDF417Barcode.decodeMatrix(symbol.matrix).text);   // 'Hello, World!
 
 ### `PDF417Barcode.encode(input, options)`
 
-Makes a symbol. Returns:
+Makes a symbol.  
+Returns:
 
 | Property | What it is |
 |---|---|
@@ -143,14 +188,18 @@ Makes a symbol. Returns:
 
 `input` is a string or bytes:
 
-- **A string.** Any Unicode text. The library splits it into runs and uses the most compact of the standard's three ways for each: *text compaction* for letters, digits, and punctuation (two characters a codeword), *numeric compaction* for 13 or more digits in a row (about three digits a codeword), and *byte compaction* for anything else (six bytes in five codewords). Text that is not ASCII is sent as UTF-8, with ECI 26 at the start so readers know.
+- **A string.** Any Unicode text.  
+  The library splits it into runs and uses the most compact of the standard's three ways for each: *text compaction* for letters, digits, and punctuation (two characters a codeword), *numeric compaction* for 13 or more digits in a row (about three digits a codeword), and *byte compaction* for anything else (six bytes in five codewords).  
+  Text that is not ASCII is sent as UTF-8, with ECI 26 at the start so readers know.
 - **Bytes.** An array or a `Uint8Array` of numbers from 0 to 255, sent as they are with byte compaction.
 
-Throws an `Error` if the input is empty, if an option is out of range, or if the input is too long for any symbol.
+It throws an `Error` if the input is empty, an option is out of range, or the input is too long for any symbol.
 
 ### `PDF417Barcode.toSVG(input, options)`
 
-Returns an SVG document as a string. `input` is anything `encode` takes, or a symbol that `encode` returned (so a symbol can be made once and drawn many times). The bars are drawn as one path, with `shape-rendering="crispEdges"`, so the SVG is small and sharp at any size.
+Returns an SVG document as a string.  
+`input` is anything `encode` takes, or a symbol that `encode` returned (so a symbol can be made once and drawn many times).  
+The bars are drawn as one path, with `shape-rendering="crispEdges"`, so the SVG is small and sharp at any size.
 
 ### `PDF417Barcode.toCanvas(canvas, input, options)`
 
@@ -158,7 +207,8 @@ Draws the symbol on a canvas (an `HTMLCanvasElement` or an `OffscreenCanvas`), s
 
 ### `PDF417Barcode.decodeMatrix(matrix)`
 
-Reads a clean matrix back, as `encode` made it: returns `{ text, bytes, codewords, rows, columns, errorLevel }`. It checks every row's start and stop patterns, its width, and its row indicators (rows, columns, and error level), and the error correction, and throws if any of them is wrong; it does not correct errors, and it does not read photographs or scans (it is meant for checking symbols you made).
+Reads a clean matrix back, as `encode` made it: returns `{ text, bytes, codewords, rows, columns, errorLevel }`.  
+It checks every row's start and stop patterns, its width, and its row indicators (rows, columns, and error level), and the error correction, and throws if any of them is wrong; it does not correct errors, and it does not read photographs or scans (it is meant for checking symbols you made).
 
 ### `PDF417Barcode.table`
 
@@ -176,7 +226,7 @@ The codeword table, for anyone writing their own encoder or reader:
 
 ### `PDF417Barcode.version`
 
-The library's version, `'1.0.0'`.
+The library's version, `'0.0.1'`.
 
 ## Options
 
@@ -194,9 +244,10 @@ The library's version, `'1.0.0'`.
 | `background` | `'#fff'` | Drawing only: the background colour; `null` for none (transparent). |
 | `title` | none | SVG only: a title for screen readers. |
 
-An option given with a wrong value (such as `columns: 0`, `rows: 3.5`, or a `moduleWidth` of 0 or less) is refused with an error, not passed over.
+A wrong value (such as `columns: 0`, `rows: 3.5`, or a `moduleWidth` of 0) throws an error.
 
-Keep the bars dark on a light background: most readers cannot read light bars on a dark background.
+Keep the bars dark on a light background.  
+Most scanners cannot read light bars on dark.
 
 ## Examples
 
@@ -239,26 +290,65 @@ table.read([3, 1, 1, 1, 1, 1, 3, 6]);  // { codeword: 0, cluster: 0 }
 
 ## How the Codeword Table Is Packed
 
-The standard fixes 929 patterns in each of three clusters. The usual way is to store them as long lists of numbers (two lists of 2,787 numbers). This library keeps them as places in lists it can make itself:
+The standard fixes 929 patterns in each of three clusters, in an order that no formula gives.  
+Most PDF417 code keeps them as long lists of numbers.  
+The code keeps each one as its place in a list that it can rebuild by itself:
 
-1. **The candidates.** Every way to write 17 as 8 widths of 1 to 6 (10,480 ways), in number order, sorted into clusters by the standard's rule (bar 1 − bar 3 + bar 5 − bar 7, modulo 9). That gives 1,484 candidates in cluster 0, and 1,002 each in clusters 3 and 6. They are made from the rule, not stored.
-2. **The places.** The standard chooses 929 candidates in each cluster and gives each a codeword. Each codeword's pattern is kept as its place among its cluster's candidates: 11 bits in cluster 0, and 10 bits in clusters 3 and 6.
-3. **The packing.** The places are written codeword by codeword (0 to 928), cluster 0 first, then 3, then 6, each place low bit first, into 28,799 bits (3,600 bytes), written as base64.
+1. **The candidates.** There are 10,480 ways to write 17 as 8 widths of 1 to 6.  
+   Taken in number order and sorted into clusters by the standard's rule (bar 1 − bar 3 + bar 5 − bar 7, modulo 9), they give 1,484 candidates in cluster 0, and 1,002 each in clusters 3 and 6.  
+   These are worked out from the rule, not stored.
+2. **The places.** The standard picks 929 of the candidates in each cluster and gives each one a codeword.  
+   The code keeps each codeword's pattern as its place among its cluster's candidates: 11 bits in cluster 0, and 10 bits in clusters 3 and 6.
+3. **The packing.** The places are written codeword by codeword (0 to 928), cluster 0 first, then 3, then 6, each place low bit first.  
+   That is 28,799 bits (3,600 bytes), written as Base64.
 
-A pattern's place is worked out by counting: a small table (9 × 18 × 9 numbers, made once) says how many candidates finish from any point, so the candidates before a pattern are added up width by width. Run backwards, the same counting gives the pattern at a place. Reading a pattern is therefore one calculation and one lookup, with no searching.
+To find a pattern's place, a small table (9 × 18 × 9 numbers, made once) says how many candidates can finish from any point, and the candidates before a pattern are added up width by width.  
+The same counting run backwards gives the pattern at a place.
 
-| | A list of numbers (the usual way) | pdf417barcode |
+Because every pattern is rebuilt from the standard's rule, a mistyped entry cannot give a pattern that breaks the rule.  
+You can also compare the table with another copy of the standard's in one line: `PDF417Barcode.table.pack(otherTable) === PDF417Barcode.table.PACKED`.
+
+| | A list of numbers | pdf417barcode |
 |---|---|---|
-| In the source | about 45 KB | 4.8 KB |
-| In memory | about 22 KB | 3.6 KB packed, unpacked once |
+| The table in the source | about 45 KB | 4.8 KB |
+| The table in memory | about 22 KB | 3.6 KB, unpacked once |
 | Finding a pattern's codeword | a binary search of 2,787 numbers | one step |
+
+The whole library is about 49 KB with its comments, unminified, and 16 KB gzipped.
+
+## How Much a Symbol Holds
+
+A symbol holds at most 928 codewords, error correction included.  
+How many characters that is depends on what you put in, because each compaction mode packs data differently.  
+Digits pack densest, about 3 to a codeword.  
+Plain ASCII text packs 2 characters to a codeword.  
+Anything else goes in as bytes, 6 bytes to 5 codewords, and text that is not ASCII is sent as UTF-8, so it counts by its bytes.
+
+| Input | The most in one symbol | With error level 5 |
+|---|---|---|
+| Digits | 2,710 | 2,528 |
+| Capital letters | 1,850 | 1,726 |
+| Small letters | 1,849 | 1,725 |
+| Ordinary English text (mixed case, spaces, and punctuation) | about 1,735 | about 1,619 |
+| Bytes (0 to 255) | 1,108 bytes | 1,034 bytes |
+| Arabic letters (2 bytes each in UTF-8) | 553 (1,106 bytes) | 516 |
+| Chinese characters (3 bytes each) | 368 (1,104 bytes) | 344 |
+| Emoji (4 bytes each) | 276 (1,104 bytes) | 258 |
+
+The first column is at error level 0, which adds only 2 error correction codewords.  
+That is enough to notice damage, but not to repair much of it.  
+With `errorLevel: 'auto'`, a very full symbol drops to the highest level that still fits, which can be level 0.  
+For a barcode that will be printed and scanned, use level 5 or more (the second column), or keep well under these numbers.
 
 ## Limits
 
-- **Making only, and reading clean symbols.** `decodeMatrix` reads a matrix this library made, to check it. Reading photographs and scans (finding the symbol, measuring the bars, correcting errors) is not included.
-- **Not included:** Compact (truncated) PDF417, MicroPDF417, Macro PDF417 (one message split over several symbols), and ECIs other than UTF-8.
-- **Capacity.** At most 928 codewords in a symbol, the error correction included: at error correction level 0, up to 1,850 capital letters, 2,710 digits, or 1,108 bytes; text that switches often between capitals, small letters, and punctuation takes more room.
-- **Printing.** Print at a module width of at least 0.25 mm (about 3 pixels at 300 dpi), keep the quiet zone clear, and test the printed result with the readers you will use.
+- It makes symbols.  
+  `decodeMatrix` only reads back a clean matrix that this library made, so you can check it.  
+  It does not read photographs or scans, and it does not correct errors.
+- Not included: Compact (truncated) PDF417, MicroPDF417, Macro PDF417 (one message split over several symbols), and ECIs other than UTF-8.
+- A symbol holds at most 928 codewords, error correction included (see [How Much a Symbol Holds](#how-much-a-symbol-holds)).  
+  Text that keeps switching between capitals, small letters, and punctuation takes more room.
+- For printing, use a module width of at least 0.25 mm (about 3 pixels at 300 dpi), keep the quiet zone clear, and test the printed barcode with the scanners you will use.
 
 ## Testing
 
@@ -268,23 +358,24 @@ npm test
 
 The tests (Node.js 18 or later) check:
 
-- the codeword table: all 2,787 patterns have 8 widths of 1 to 6 adding up to 17, lie in their cluster, read back to their own codeword, and do not repeat, and the table packs back to the same text;
-- text, numbers, bytes, Unicode, every compaction, and 400 random strings, each made into a symbol and read back exactly;
+- the codeword table: all 2,787 patterns have 8 widths of 1 to 6 that add up to 17, sit in their cluster, read back to their own codeword, and do not repeat, and the table packs back to the same text;
+- text, numbers, bytes, Unicode, every compaction mode, and 400 random strings, each made into a symbol and read back exactly;
 - every error correction level, the rows and columns asked for, and the automatic level near full capacity;
-- the start and stop patterns and the size of every row;
-- that a damaged symbol is refused, not misread;
-- that a symbol with a wrong row indicator, or a damaged start or stop pattern, is refused;
-- that text with a lone surrogate is sent as U+FFFD, as `TextEncoder` does;
-- the limits, wrong input and options, and the SVG output.
+- the start and stop patterns and the width of every row;
+- that a damaged symbol, a wrong row indicator, or a broken start or stop pattern is refused, not misread;
+- that a lone surrogate is sent as U+FFFD, as `TextEncoder` does;
+- the limits, wrong input and options, and the SVG output;
+- that the ES module is up to date with the main file, and gives the same symbols and SVG.
 
-The error correction's generator polynomials, worked out by the library, were checked against the standard's coefficient tables for all nine levels, and the text compaction's tables against the standard's.
+## References
 
-Before release, 2,012 symbols made by this library (every error correction level, 1 to 30 columns, each compaction, bytes, Unicode text, a nearly full symbol, and 2,000 random inputs) were drawn as pictures and scanned: all 2,012 read back exactly. A further 300 symbols, each with a block of bars blotted out, were also all read correctly, through their error correction.
-
-The library was also fuzzed: over 100,000 random inputs (text in every script, emoji, control characters, lone surrogates, and bytes, with random options) each made into a symbol and read back exactly, and over 26,000 symbols damaged in ten ways (flipped modules, rows swapped, dropped, repeated, or shifted, a column cut out, codewords swapped, and more): every damaged symbol was refused, none misread.
+- [PDF417](https://en.wikipedia.org/wiki/PDF417) on Wikipedia
+- [ISO/IEC 15438:2015](https://www.iso.org/standard/65502.html), the PDF417 specification, from ISO
 
 ## Licence
 
-MIT. Copyright (c) 2026 Mohsen Alyafei. See [LICENSE](LICENSE).
+MIT.  
+Copyright (c) 2024 Mohsen Alyafei.  
+See [LICENSE](LICENSE).
 
-PDF417 is defined by ISO/IEC 15438. Its codeword patterns are the standard's; the packing of the table, the counting that reads it, and all the code are this library's own.
+PDF417 is defined in ISO/IEC 15438, and the codeword patterns are the standard's.

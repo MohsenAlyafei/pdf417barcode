@@ -1,3 +1,8 @@
+/*
+ * Author: Mohsen Alyafei
+ * Date: 12 May 2024
+ * Licence: MIT
+ */
 // Writes a PDF417 barcode to barcode.svg. Run from this folder: node node-svg.js "Your text"
 'use strict';
 const fs = require('fs');

@@ -1,4 +1,9 @@
-/*! pdf417barcode 1.0.0 | Copyright (c) 2026 Mohsen Alyafei | MIT licence */
+/*! pdf417barcode 0.0.1
+ * Author: Mohsen Alyafei
+ * Date: 12 May 2024
+ * Licence: MIT
+ * Copyright (c) 2024 Mohsen Alyafei
+ */
 /*
  * pdf417barcode: PDF417 barcodes in plain JavaScript, with the standard's codeword table packed
  * into 3,600 bytes. One file, no dependencies. It runs in browsers, Node.js, Deno, and Web
@@ -17,9 +22,9 @@
  * drawing moduleWidth (2), rowHeight (3 modules), quietZone (2 modules), color, background,
  * and title.
  *
- * Copyright (c) 2026 Mohsen Alyafei. Released under the MIT licence (see LICENSE).
- * PDF417 is defined by ISO/IEC 15438. Its codeword patterns are the standard's; the packing
- * of the table, the counting that reads it, and all the code are this library's own.
+ * Copyright (c) 2024 Mohsen Alyafei. Released under the MIT licence (see LICENSE).
+ * PDF417 is defined in ISO/IEC 15438 (https://www.iso.org/standard/65502.html), and the
+ * codeword patterns are the standard's.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -905,6 +910,6 @@
   return {
     encode: encode, toSVG: toSVG, toCanvas: toCanvas, decodeMatrix: decodeMatrix,
     table: { modules: modules, widths: widths, read: read, pack: pack, placeOf: placeOf, clusterOf: clusterOf, PACKED: PACKED.replace(/\s/g, '') },
-    version: '1.0.0'
+    version: '0.0.1'
   };
 });
