@@ -9,7 +9,7 @@
 <p align="center"><b>A fast, compact PDF417 barcode generator and reader in plain JavaScript.</b><br>
 One file, no dependencies, and the whole codeword table in 3,600 bytes.</p>
 
-<p align="center"><a href="https://USERNAME.github.io/pdf417barcode/examples/"><b>Try it in your browser</b></a>: type some text, see the barcode, and save it as SVG.</p>
+<p align="center"><a href="https://mohsenalyafei.github.io/pdf417barcode/examples/"><b>Try it in your browser</b></a>: type some text, see the barcode, and save it as SVG.</p>
 
 <p align="center"><img src="images/pdf417barcode.svg" alt="A PDF417 barcode made by pdf417barcode. It reads: pdf417barcode: PDF417 barcodes in plain JavaScript"></p>
 
@@ -265,7 +265,7 @@ fs.writeFileSync('barcode.svg', PDF417Barcode.toSVG('Shipment 4471, 12 boxes', {
 
 ### Try it in a browser
 
-[Try it online](https://USERNAME.github.io/pdf417barcode/examples/), or open `examples/index.html` yourself: type some text and see the barcode, change the error correction and the columns, and save the result as SVG.
+[Try it online](https://mohsenalyafei.github.io/pdf417barcode/examples/), or open `examples/index.html` yourself: type some text and see the barcode, change the error correction and the columns, and save the result as SVG.
 
 ### Draw it your own way
 
